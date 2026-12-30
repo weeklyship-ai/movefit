@@ -10,6 +10,7 @@
 })(typeof self !== 'undefined' ? self : this, () => {
   'use strict';
   const WALL = 12; // 走道轉進房門時的牆厚（含門框）
+  const SLOPE = 36; // 樓梯坡度，約等於級高 18、級深 25 公分
   const EPS = 1e-6;
   const SIN = [], COS = [];
   for (let i = 0; i <= 360; i++) { SIN.push(Math.sin(i * Math.PI / 180)); COS.push(Math.cos(i * Math.PI / 180)); }
@@ -69,6 +70,8 @@
       for (const g of up || e === 45 ? [e] : [e, 90 - e]) {
         for (const m of up ? UPRIGHT : ROLLS) if (roll(m, g) || (prof && m[0] === 'w' && roll(m, g + 90))) return;
         for (const m of up ? UPRIGHT : PITCHES) if (pitch(m, g)) return;
+        // 沙發整件立起來後，水平轉個角度，讓斜的椅背順著開口
+        if (prof) for (const q of [g, g + 90]) { const [x, y] = extentAt(prof, q); if (go('spin', q, ['d', 'h', 'w'], y, x, it.w)) return; }
       }
     }
   }
@@ -132,6 +135,21 @@
     return null;
   }
 
+  /* 樓梯斜段的頭頂空間。樓梯和天花板都當成 SLOPE 度的平行斜面，h 是垂直高度。
+   * 家具沿樓梯方向長 L、高 c，兩種搬法擇一：順著樓梯斜放，或往上坡方向靠（像用推車拉上去）。 */
+  function flight(h, L, c, upright, flat) {
+    const half = SLOPE / 2;
+    if (flat || !upright) {
+      if (c <= h * COS[SLOPE] + EPS && c / COS[half] + L / 2 * SIN[half] / COS[half] <= h + EPS) return true;
+    }
+    const max = upright ? (flat ? 45 : 0) : 90;
+    for (let g = 0; g <= max; g++) {
+      if (c * COS[g] + L * SIN[g] > h + EPS) return false; // 在平地上斜起來時就先頂到
+      if (c * Math.abs(COS[g + SLOPE]) + L * SIN[g + SLOPE] <= h * COS[SLOPE] + EPS) return true;
+    }
+    return false;
+  }
+
   /* 每種關卡：給一種擺法，回傳怎麼過（null = 過不去） */
   const RULES = {
     door: (v, p) => (p.b <= v.w + EPS && p.c <= v.h + EPS ? { mode: 'through' } : null),
@@ -161,14 +179,16 @@
       return null;
     },
 
-    stairs(v, p) {
+    stairs(v, p, it) {
       if (p.c > v.h + EPS) return null;
       const L = Math.max(p.a, p.b), t = Math.min(p.a, p.b);
-      if (t > v.w + EPS) return null;
-      if (L <= v.d + EPS) return { mode: 'slide', L, t };
-      if (L > v.pw + EPS || !canPivot(v.w, v.d, L, t)) return null;
+      const up = (along) => flight(v.h, along, p.c, it.upright, p.kind === 'flat');
+      // 不轉向：推進平台、橫移、倒退著上去
+      if (t <= v.w + EPS && L <= v.d + EPS && up(L)) return { mode: 'slide', L, t };
+      if (L <= v.w + EPS && t <= v.d + EPS && up(t)) return { mode: 'slide', L: t, t: L };
+      if (t > v.w + EPS || L > v.pw + EPS || !canPivot(v.w, v.d, L, t)) return null;
       for (let g = 0; g <= 90; g++) if (L * SIN[g] + t * COS[g] > v.pw + EPS) return null;
-      return { mode: 'pivot', L, t };
+      return up(L) ? { mode: 'pivot', L, t } : null;
     },
 
     /* 電梯看側面：前端先進門，頂到車廂後壁，再順勢立起來 */
@@ -225,35 +245,34 @@
     return lo;
   }
 
-  const roundUp = (x) => Math.max(0.5, Math.ceil((x - 0.051) * 2) / 2); // 進位到 0.5 公分
-
   /* 檢查一關。margin = 家具每個方向再大多少公分仍過得去（負數 = 差多少） */
   function check(step, item, gap = 5) {
     if (!stepReady(step) || !itemReady(item)) return null;
     const v = clean(step), it = cleanItem(item), type = step.type;
     const passes = !!find(type, v, it);
     const big = Math.max(it.w, it.d, it.h);
-    const m = passes
-      ? bisect(0, 60, (x) => !!find(type, v, grow(it, x)))
-      : bisect(-big, 0, (x) => !!find(type, v, grow(it, x)));
+    const fits = (x) => !!find(type, v, grow(it, x));
+    let m = passes ? bisect(0, 60, fits) : bisect(-big, 0, fits);
+    if (m !== null) { const near = Math.round(m * 10) / 10; if (near > m && fits(near)) m = near; } // 二分搜尋會略低，補回整齊的數字
     const margin = m === null ? -big : m;
     const sol = find(type, v, grow(it, passes ? Math.min(margin, gap) : margin));
     const level = !passes ? 'no' : margin < gap ? 'tight' : 'ok';
     const res = { type, level, margin, v, pose: sol && sol.pose, how: sol && sol.how, item: it, grown: passes ? Math.min(margin, gap) : margin };
     if (!passes) {
       // 只縮一邊、或只放寬一個開口，各要多少公分
-      res.fixItem = ['w', 'd', 'h'].map((k) => {
-        const x = bisect(-(it[k] - 0.5), 0, (y) => {
-          const n = { ...it, [k]: it[k] + y };
-          if (k === 'h' && it.arm !== null) n.arm = Math.max(0.5, it.arm + y);
-          return !!find(type, v, n);
-        });
-        return x === null ? null : { key: k, cm: roundUp(-x) };
-      }).filter(Boolean).sort((p, q) => p.cm - q.cm);
-      res.fixOpen = Object.keys(v).map((k) => {
-        const x = bisect(-200, 0, (y) => !!find(type, { ...v, [k]: v[k] - y }, it));
-        return x === null ? null : { key: k, cm: roundUp(-x) };
-      }).filter(Boolean).sort((p, q) => p.cm - q.cm);
+      // 進位後再驗一次，保證照著改真的過得去
+      const least = (cap, ok) => {
+        const x = cap > 0 ? bisect(-cap, 0, (y) => ok(-y)) : null;
+        if (x === null) return null;
+        for (let c = Math.max(0.5, Math.floor(-x * 2) / 2); c <= cap; c += 0.5) if (ok(c)) return c;
+        return null;
+      };
+      const list = (keys, f) => keys.map((key) => ({ key, cm: f(key) })).filter((q) => q.cm !== null).sort((p, q) => p.cm - q.cm);
+      res.fixItem = list(['w', 'd', 'h'], (k) => least(it[k] - 1, (c) => !!find(type, v, { ...it, [k]: it[k] - c })));
+      const cap = (k) => (type === 'elevator' && k === 'dw' ? v.cw - v.dw : type === 'stairs' && k === 'w' ? v.pw - v.w : 200);
+      res.fixOpen = list(Object.keys(v), (k) => least(cap(k), (c) => !!find(type, { ...v, [k]: v[k] + c }, it)));
+      const q = realSize(res);
+      res.headroom = type === 'stairs' && q.c <= v.h + EPS && !flight(v.h, q.L, q.c, it.upright, res.pose.kind === 'flat');
     }
     return res;
   }
@@ -263,8 +282,9 @@
     const ready = steps.filter(stepReady);
     if (!ready.length || !itemReady(item)) return null;
     const it = cleanItem(item);
-    const x = bisect(1, 400, (w) => ready.every((s) => !!find(s.type, clean(s), grow({ ...it, w }, gap))), 0.2);
-    return x === null ? null : Math.floor(x);
+    const ok = (w) => ready.every((s) => !!find(s.type, clean(s), grow({ ...it, w }, gap)));
+    const x = bisect(1, 400, ok, 0.2);
+    return x === null ? null : ok(Math.floor(x) + 1) && x < 400 ? Math.floor(x) + 1 : Math.floor(x);
   }
 
   /* 整條路線的結論：最糟的一關決定結果 */
@@ -379,6 +399,10 @@
   /* 用原始尺寸重算同一種擺法（計算時的尺寸有加減過餘裕） */
   function realPose(res) {
     const { pose: p, item: it } = res, a = it[p.axis], b = it[p.side], c = it[p.up], s = SIN[p.ang], k = COS[p.ang];
+    if (p.kind === 'spin') {
+      const [x, y] = extentAt(profile(it) || boxPoly(it.d, it.h), p.ang);
+      return { ...p, a: y, b: x, c };
+    }
     if (p.kind === 'roll') {
       const [x, y] = extentAt(p.prof && profile(it) ? profile(it) : boxPoly(b, c), p.ang);
       return { ...p, a, b: x, c: y };
@@ -420,5 +444,5 @@
     return { w, h, pts, iw: Math.max(...pts.map((p) => p[0])), ih: Math.max(...pts.map((p) => p[1])) };
   }
 
-  return { TYPES, WALL, num, stepReady, itemReady, profile, poses, outline, check, maxWidth, verdict, path, walls, realSize, clash, opening, canPivot, find, LIMIT };
+  return { TYPES, WALL, SLOPE, flight, num, stepReady, itemReady, profile, poses, outline, check, maxWidth, verdict, path, walls, realSize, clash, opening, canPivot, find, LIMIT };
 });

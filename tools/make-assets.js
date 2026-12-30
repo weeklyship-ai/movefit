@@ -28,6 +28,6 @@ shot('icon.html', 'icon-512.png', 512, 512, '?s=512');
 shot('icon.html', 'apple-touch-icon.png', 180, 180, '?s=180');
 shot('og.html', 'og.png', 1200, 630);
 // 首頁用的 App 截圖：先開 node serve.js 5196
-execFileSync(bin, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', '--blink-settings=preferredColorScheme=1', '--virtual-time-budget=9000',
+execFileSync(bin, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', '--blink-settings=preferredColorScheme=1', '--force-prefers-reduced-motion', '--virtual-time-budget=3000',
   '--window-size=1200,800', `--screenshot=${path.join(src, 'shot.png')}`, 'http://localhost:5196/movefit/app/'], { stdio: 'ignore' });
 console.log('src/shot.png  1200x800');

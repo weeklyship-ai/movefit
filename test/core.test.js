@@ -59,6 +59,22 @@ test('最大寬度落在過得去和過不去的交界', () => {
   assert.ok(steps.every((s) => C.check(s, box(m, 85, 80)).level !== 'no'));
   assert.ok(steps.some((s) => C.check(s, box(m + 2, 85, 80)).level === 'no'));
 });
+test('樓梯：斜段的頭頂高度也要夠', () => {
+  const s = { type: 'stairs', v: { w: 100, d: 100, pw: 210, h: 210 } };
+  assert.equal(C.check(s, box(120, 60, 200)).level, 'no'); // 平台站得住，但樓梯上會頂到
+  assert.ok(!C.flight(210, 60, 208, true, true));
+  assert.ok(C.flight(210, 70, 170, true, true)); // 往上坡靠 45 度拉上去
+  assert.ok(C.flight(210, 200, 90, false, true)); // 順著樓梯斜放
+});
+test('有椅背厚度的沙發，立起來轉個角度也能進電梯', () => {
+  const e = { type: 'elevator', v: { dw: 84, dh: 210, cw: 140, cd: 135, ch: 230 } };
+  assert.notEqual(C.check(e, box(200, 95, 90, { arm: 35, back: 15 })).level, 'no');
+});
+test('剛好留 5 公分算過得去；最大寬度不少算 1 公分', () => {
+  assert.equal(C.check(door(90, 210), box(210, 85, 88)).level, 'ok');
+  assert.equal(C.maxWidth([{ type: 'elevator', v: { dw: 90, dh: 210, cw: 140, cd: 80, ch: 210 } }], box(210, 80, 80)), 210);
+});
+test('平台上可以橫著搬', () => assert.notEqual(C.check({ type: 'stairs', v: { w: 104, d: 95, pw: 218, h: 230 } }, box(98, 94, 60, { upright: true })).level, 'no'));
 test('不完整或不合理的輸入不計算', () => {
   assert.equal(C.check(door('', 200), box(1, 2, 3)), null);
   assert.equal(C.check(door(80, 200), box('x', 2, 3)), null);
