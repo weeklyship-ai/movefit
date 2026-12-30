@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<!--#include _head.html-->
+<title>開始算｜搬得進嗎</title>
+<meta name="description" content="填家具大小和搬運路線，算出過不過得了門、電梯、走道和樓梯。">
+<link rel="canonical" href="https://weeklyship-ai.github.io/movefit/app/">
+</head>
+<body class="appbody">
+<a class="skip" href="#result">跳到結果</a>
+<header class="nav" id="nav">
+  <div class="container nav-in">
+    <a class="brand" href="/movefit/?home"><img src="/movefit/icon-192.png" alt="" width="30" height="30">搬得進嗎</a>
+    <div class="tools">
+      <button class="btn sm" id="install" type="button" hidden>安裝</button>
+      <button class="btn sm" id="print" type="button">印丈量單</button>
+      <button class="icon-btn" id="theme" type="button" aria-label="切換深色或淺色"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+</header>
+<main id="main" class="container app">
+  <h1 class="sr">搬得進嗎：試算</h1>
+  <div class="inputs">
+    <section aria-labelledby="hItem">
+      <h2 id="hItem">要搬什麼</h2>
+      <div class="chips" id="chips"></div>
+      <button type="button" class="btn sm" id="addItem" aria-expanded="false" aria-controls="newItems">＋ 加一件來比較</button>
+      <div class="picks" id="newItems" hidden></div>
+      <div class="panel" id="item"></div>
+    </section>
+    <section aria-labelledby="hRoute">
+      <h2 id="hRoute">會經過哪裡</h2>
+      <div class="routes"><span>換一條範例路線</span>
+        <button type="button" class="btn sm" data-route="lift">電梯大樓</button>
+        <button type="button" class="btn sm" data-route="walk">公寓樓梯</button>
+        <button type="button" class="btn sm" data-route="door">只過一扇門</button>
+      </div>
+      <ol class="steps" id="steps"></ol>
+      <p class="hint" id="noSteps" hidden>還沒有任何一關。選一條範例路線，或從下面加。</p>
+      <div class="picks" id="addStep" role="group" aria-label="加一關"></div>
+      <label class="gapsel"><span>手和包裝要留多少空間</span>
+        <select id="gap"><option value="0">不留</option><option value="3">3 公分</option><option value="5">5 公分</option><option value="8">8 公分</option></select>
+      </label>
+      <button type="button" class="link" id="reset">全部清除，回到範例</button>
+    </section>
+  </div>
+  <section class="result" id="result" aria-label="結果">
+    <div class="verdict none" id="verdict" role="status"><i id="vIcon" aria-hidden="true"></i><div><p class="v-big" id="vBig" tabindex="-1"></p><p id="vSub"></p></div></div>
+    <p class="empty" id="empty" hidden></p>
+    <div id="stage">
+      <div class="where"><h2 id="where"></h2><span id="whereLv"></span></div>
+      <div class="figs" id="figs">
+        <figure id="mainFig"><svg id="main-svg" role="img"></svg><p class="stuck" id="stuck" hidden>卡在這裡</p><figcaption id="mainCap"></figcaption></figure>
+        <figure class="fr"><svg id="front" role="img"></svg><figcaption>從正面看</figcaption></figure>
+      </div>
+      <div class="ctrl" id="ctrl"><button type="button" class="btn sm" id="play">播放</button><input type="range" id="time" min="0" max="1000" value="0" aria-label="搬運過程"></div>
+      <div class="tips">
+        <div><h3 id="poseH">可以這樣搬</h3><p id="pose"></p><p class="hint" id="gapNow"></p></div>
+        <div id="fix"><h3>怎樣才過得去</h3><ul id="fixL"></ul></div>
+      </div>
+    </div>
+    <p class="max" id="max" hidden></p>
+    <div class="row"><button type="button" class="btn primary" id="copy">複製結果</button></div>
+    <p class="hint">這是用尺寸算的，沒有考慮重量、突出的把手或現場狀況。快要卡到時，請讓搬運師傅到場看過再決定。</p>
+  </section>
+</main>
+<button type="button" class="bar none" id="bar"><span id="barText"></span><span class="bar-go">看怎麼搬</span></button>
+<div class="toast" id="toast" role="status" hidden></div>
+<div id="sheet" aria-hidden="true"></div>
+<!--#include _footer.html-->
+<script src="/movefit/core.js"></script>
+<script src="/movefit/draw.js"></script>
+<script src="/movefit/app.js"></script>
+</body>
+</html>

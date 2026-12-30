@@ -1,0 +1,8 @@
+{
+  "name": "movefit",
+  "version": "1.0.0",
+  "description": "搬得進嗎: check whether furniture fits through doors, elevators, corridor turns and stair landings. Static, no upload, works offline.",
+  "private": true,
+  "license": "MIT",
+  "scripts": { "test": "node --test \"test/*.test.js\"", "build": "node build.js", "serve": "node serve.js", "deploy": "node deploy.js" }
+}

@@ -1,0 +1,13 @@
+<!doctype html><html data-theme="light"><head><meta charset="utf-8"><link rel="stylesheet" href="../src/style.css"><style>
+body{width:1200px;height:630px;overflow:hidden;position:relative;background:#f3f6f2}
+.w{position:absolute;inset:396px 0 0;background:#2b6652;border-top:16px solid #7c2d26}
+h1{position:absolute;left:64px;top:62px;font-size:84px;font-weight:900;line-height:1.14;letter-spacing:-.02em}
+p{position:absolute;left:66px;top:286px;font-size:30px;font-weight:700}
+b{position:absolute;left:66px;top:474px;font-size:46px;font-weight:900;color:#fff}
+small{position:absolute;left:66px;top:548px;font-size:25px;font-weight:700;color:#dfeee6}
+.d{position:absolute;right:54px;top:58px;width:470px;height:514px;background:#fff;border:2px solid #a9b8af;border-radius:10px;padding:16px}
+.d svg{width:100%;height:426px}.d div{font-size:26px;font-weight:900;color:#b3261e;text-align:center;margin-top:9px}
+</style></head><body><div class="w"></div><h1>沙發買了，<br>搬得進家門嗎？</h1><p>門、電梯、走道、樓梯一次算完</p><b>搬得進嗎</b><small>免註冊　資料不上傳　離線可用</small><div class="d"><svg id="s"></svg><div>差幾公分，直接告訴你</div></div>
+<script src="../src/core.js"></script><script src="../src/draw.js"></script><script>
+const r=Movefit.check({type:'corner',v:{w1:100,w2:95,h:120}},{w:215,d:88,h:82},5);const a=MovefitDraw.scene(document.getElementById('s'),r);a.set(1);
+</script></body></html>
