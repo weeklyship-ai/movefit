@@ -41,7 +41,7 @@ test('安裝後斷網：每一頁和程式檔都能開', async () => {
   assert.ok(!s.stores.has('movefit-old'), '舊版要清掉');
   s.net.up = false;
   assert.equal(await s.get('app/'), 'live:app/index.html');
-  assert.equal(await s.get('?home'), 'live:index.html');
+  assert.equal(await s.get('./?home'), 'live:index.html');
   assert.equal(await s.get('privacy/index.html'), 'live:privacy/index.html');
   for (const f of ['core.js', 'draw.js', 'app.js', 'landing.js', 'style.css']) assert.equal(await s.get(f, 'no-cors'), 'live:' + f);
   assert.equal(await s.get('https://weeklyship-ai.github.io/idphoto/', 'navigate'), undefined, '不處理其他作品的網址');
