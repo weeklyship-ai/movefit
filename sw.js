@@ -1,5 +1,5 @@
 // 搬得進嗎 service worker：離線支援（stale-while-revalidate）。VERSION 在 build 時替換。
-const VERSION = 'dd9a4a3ae8';
+const VERSION = '1959d0ddf9';
 const CACHE = 'movefit-' + VERSION;
 const CORE = ['./', './app/', './terms/', './privacy/', './style.css', './core.js', './app.js', './draw.js', './landing.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
